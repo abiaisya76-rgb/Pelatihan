@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Latihan Susun Kalimat - Drag & Drop</title>
+  <style>
+    :root{
+      --dark-green: #0f5a2f;
+      --skin-green: #d9f3d9;
+      --accent-green: #2e8b57;
+      --white: #ffffff;
+      --card-shadow: rgba(0,0,0,0.15);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      background: linear-gradient(180deg, var(--dark-green) 0%, #0b4724 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      color: #083717;
+    }
+    .container{
+      width:100%;
+      max-width:900px;
+      background: var(--skin-green);
+      border-radius:12px;
+      padding:20px;
+      box-shadow: 0 8px 30px var(--card-shadow);
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:12px;
+    }
+    h1{ margin:0; font-size:20px; color: #0b3f22; }
+    .instructions{ font-size:13px; color: #084b2b; opacity:0.95; }
+    .main{ display:flex; gap:18px; flex-wrap:wrap; }
+    .word-bank{
+      flex:1 1 320px;
+      min-height:160px;
+      background: rgba(255,255,255,0.85);
+      border-radius:10px;
+      padding:12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-content:flex-start;
+      border:2px dashed rgba(3,77,37,0.15);
+    }
+    .word{
+      user-select:none;
+      -webkit-user-select:none;
+      padding:8px 12px;
+      border-radius:8px;
+      background: var(--white);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      cursor:grab;
+      font-weight:600;
+      color:#0b3f22;
+      border:1px solid rgba(2,60,31,0.08);
+    }
+    .word:active{ cursor:grabbing; }
+    .drop-area{ flex:1 1 320px; display:flex; flex-direction:column; gap:8px; }
+    textarea.dropzone{
+      width:100%;
+      min-height:160px;
+      resize:vertical;
+      padding:12px;
+      border-radius:10px;
+      border:2px solid rgba(2,60,31,0.12);
+      background: var(--white);
+      font-size:16px;
+      line-height:1.4;
+      color:#083717;
+      box-shadow: inset 0 1px 0 rgba(0,0,0,0.02);
+      outline:none;
+    }
+    .hint{ font-size:13px; color:#063a1f; opacity:0.95; }
+    .controls{ margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    button{
+      background: linear-gradient(180deg, var(--accent-green), #1f6b43);
+      color: white;
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+    }
+    button.reset{
+      background: transparent;
+      color: var(--dark-green);
+      border: 2px solid rgba(2,60,31,0.12);
+      box-shadow:none;
+    }
+    .feedback{
+      margin-left:auto;
+      padding:8px 12px;
+      border-radius:8px;
+      background: rgba(255,255,255,0.8);
+      color:#083717;
+      font-weight:600;
+      min-width:260px;
+      text-align:center;
+    }
+    footer{ margin-top:12px; text-align:right; color:#063a1f; font-size:13px; }
+    @media (max-width:720px){
+      .main{ flex-direction:column; }
+      .feedback{ width:100%; margin-left:0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Susun Kalimat Bahasa Inggris (Drag & Drop)</h1>
+      <div class="instructions">Drag kata dari kiri ke <strong>kotak putih</strong>. Klik <em>Hasil</em> untuk memeriksa.</div>
+    </header>
+
+    <div class="main">
+      <div>
+        <div style="margin-bottom:8px; font-weight:700; color:#083717">Kata acak</div>
+        <div id="wordBank" class="word-bank"></div>
+      </div>
+
+      <div class="drop-area">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-weight:700; color:#083717">Tempat Susun (Textarea)</div>
+          <div class="hint">Kata yang dipindah akan hilang dari kiri.</div>
+        </div>
+        <textarea id="dropZone" class="dropzone" placeholder="Tarik kata ke sini..."></textarea>
+        <div class="controls">
+          <button id="checkBtn">Hasil</button>
+          <button id="resetBtn" class="reset">Reset</button>
+          <div id="feedback" class="feedback">Belum ada jawaban</div>
+        </div>
+      </div>
+    </div>
+    <footer>Terima kasih</footer>
+  </div>
+
+  <script>
+    const originalWords = ["I","am","going","to","the","market"];
+    const correctAnswer = originalWords.join('-');
+    const wordBank = document.getElementById('wordBank');
+    const dropZone = document.getElementById('dropZone');
+    const checkBtn = document.getElementById('checkBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const feedback = document.getElementById('feedback');
+
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function renderBank(words){
+      wordBank.innerHTML = '';
+      words.forEach((w, idx) => {
+        const span = document.createElement('button');
+        span.type = 'button';
+        span.className = 'word';
+        span.draggable = true;
+        span.textContent = w;
+        span.dataset.word = w;
+        span.addEventListener('dragstart', (e)=>{
+          e.dataTransfer.setData('text/plain', w);
+        });
+        span.addEventListener('click', ()=>{
+          appendWord(w);
+          span.remove();
+        });
+        wordBank.appendChild(span);
+      });
+    }
+
+    function appendWord(word){
+      let val = dropZone.value.trim();
+      dropZone.value = val ? val + '-' + word : word;
+      dropZone.focus();
+    }
+
+    dropZone.addEventListener('dragover', e=>{
+      e.preventDefault();
+    });
+
+    dropZone.addEventListener('drop', e=>{
+      e.preventDefault();
+      const data = e.dataTransfer.getData('text/plain');
+      appendWord(data);
+      const btn = wordBank.querySelector('[data-word="'+CSS.escape(data)+'"]');
+      if(btn) btn.remove();
+    });
+
+    checkBtn.addEventListener('click', ()=>{
+      const val = dropZone.value.trim();
+      if(val === correctAnswer){
+        feedback.textContent = "Hebat Jawaban Anda Benar";
+      } else {
+        feedback.textContent = "Maaf Jawaban Anda Salah, Ulangi Lagi";
+      }
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      dropZone.value = '';
+      feedback.textContent = 'Belum ada jawaban';
+      renderBank(shuffle(originalWords));
+    });
+
+    renderBank(shuffle(originalWords));
+  </script>
+</body>
+</html>
